@@ -1,0 +1,42 @@
+# @package reward_model
+# The PRM v1 reward model through the EpisodeRewardModel interface (RL_prm_v1/reward_models/difficulty_prm,
+# code vendored from branch prm_timerewarder, commit 2826636).
+#
+# Settings are those of the best stick-push-v2 PRM v1 development run (prm_stick_push_diff_strict_sub0_20):
+#     gphi sub0_20, ftheta with_negproj, ema 0.5, fwd/bwd/fwd_done 2/2/3, gamma_pbrs 1.0, difficulty weights,
+#     reward_scale 1.0, p_ema 1.0, min_suc_scale 0.05
+# The success flag is the environment's (standard in this repository; the development run used a stricter flag).
+#
+# The run needs the cubic 224 px frames the PRM v1 checkpoints were trained on: +suite.task_make_fn.large_interpolation=cubic
+# (setup() refuses anything else). The policy's 84 px frames are not affected.
+model:
+  _target_: reward_models.difficulty_prm.DifficultyPRM
+  gphi_ckpt: ${hydra:runtime.cwd}/../models/ckpt/prm/stick-push-v2_gphi_sub0_20.pt
+  gphi_sha256: ee1e3a5f51765021be3a4b37cfa893d4e8e302136cdf528bc07a84ef1f50440f
+  ftheta_ckpt: ${hydra:runtime.cwd}/../models/ckpt/prm/stick-push-v2_ftheta_with_negproj.pt
+  ftheta_sha256: d48754eeca3900bac6bd556c4b6bc71c34193d68a4a687131ce7caa0b16eedfd
+  # open_clip ViT-B-16-quickgelu / openai = HF timm/vit_base_patch16_clip_224.openai, open_clip_model.safetensors
+  # (revision 977e3dd0ec55ab8da155f2fbeb6b5f54948b6e3d)
+  clip_weights_sha256: 4b8699299b1e8997753c64b052ba32031449d5d853f55a039148560ee02b820f
+  task_name: stick-push-v2      # the checkpoints' task; setup() checks the run's task_name
+  device: ${device}
+  ema_alpha: 0.5
+  fwd_frames: 2
+  bwd_frames: 2
+  fwd_done_frames: 3
+  allow_done_regression: false
+  gamma_rl: ${suite.discount}
+  gamma_pbrs: 1.0
+  suc_signal: ${suc_signal}
+  reward_scale: 1.0
+  uniform_weights: false
+  p_ema_alpha: 1.0
+  large_interpolation: cubic
+# Their bonus: max raw reward over the first 100 episodes, floored at 0.05, times suc_signal_scale.
+# enabled / scale_factor / calib_calls come from suc_signal, suc_signal_scale and suc_scale_calib_episodes.
+success_shaper:
+  _target_: reward_models.difficulty_prm.DifficultyPRMSuccessShaper
+  min_scale: 0.05
+instruction: null
+# Their train.py scores each episode once (no auto_rew_scale re-run for difficulty_prm).
+first_episode_calib_increments: 1

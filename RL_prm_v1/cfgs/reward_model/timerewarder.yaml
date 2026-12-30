@@ -1,0 +1,17 @@
+# @package reward_model
+# The released TimeRewarder checkpoint through the EpisodeRewardModel interface (RL_prm_v1/reward_models).
+# Same rewards as the default cost_encoder=timerewarder path (checked during development).
+model:
+  _target_: reward_models.timerewarder.TimeRewarderRM
+  ckpt: ${cost_encoder_ckpt}
+  device: ${device}
+  bin_num: ${timerewarder_bin_num}
+  diff_representation: ${timerewarder_diff_representation}
+  mit_layers: ${timerewarder_mit_layers}
+  parse_ckpt_hints: ${timerewarder_parse_ckpt_hints}
+  use_text: ${timerewarder_use_text}
+  t_override: ${timerewarder_t_override}
+instruction: null                      # needed only for text-conditioned checkpoints
+# The legacy path runs the reward model twice in episode 1 (auto_rew_scale), which advances the success-scale
+# calibration counter twice. 2 reproduces it exactly; new reward models use 1.
+first_episode_calib_increments: 2

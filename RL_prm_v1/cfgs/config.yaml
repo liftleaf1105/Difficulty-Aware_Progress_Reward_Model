@@ -1,0 +1,85 @@
+defaults:
+  - _self_
+  - agent: rl_agent
+  - suite: metaworld
+  # Interchangeable reward model (RL_prm_v1/reward_models, cfgs/reward_model/*.yaml). null = the original
+  # cost_encoder path below, unchanged. Select one with e.g. reward_model=timerewarder.
+  - reward_model: null
+  - override hydra/launcher: basic
+
+# Repo root relative to Hydra cwd (run train.py from RL_prm_v1/)
+root_dir: ${hydra:runtime.cwd}/..
+
+# replay buffer
+replay_buffer_size: 150000
+replay_buffer_num_workers: 1
+nstep: 3
+batch_size: 512
+expert_batch_size: 256
+
+# misc
+seed: 2
+device: cuda
+save_video: true
+save_train_video: true
+use_tb: true
+tag: 'test'
+
+# snapshot
+save_model: true # save the newest model
+save_every_model: false
+save_experiences: false # save all collected trajectories
+
+# experiment
+obs_type: 'pixels' # pixels, features
+experiment: ${agent.name}_${suite.name}_${obs_type}_${task_name}_seed_${seed}
+
+# Expert pkl (side branches only: rl_agent+resnet, GAIFO, BC, ADS+resnet). Not used by rl_agent+timerewarder.
+num_demos: 100
+expert_dataset: ${suite.expert_dataset}
+num_demos_bc: 1
+expert_dataset_bc: ${suite.expert_dataset_bc}
+
+# Load weights
+load_checkpoint: false
+checkpoint_path: 
+
+# TimeRewarder (models/clip_withhead.CLIPwithHead): match checkpoint training settings.
+cost_encoder: timerewarder
+cost_encoder_ckpt: ${hydra:runtime.cwd}/../models/ckpt/drawer_open_20bins.pth
+# Used when timerewarder_parse_ckpt_hints=false. When true, parse hints: *_text* -> text (T=3), else vision-only (T=1).
+timerewarder_use_text: false
+# -1 = 3-way softmax head; N>=1 = DiscreteSupport bins (e.g. 20, 30).
+timerewarder_bin_num: 20
+# false = concat paired features before order_mlp; true = use feature differences (and swapped inverse).
+timerewarder_diff_representation: false
+timerewarder_mit_layers: 1
+# If true: *digits*bins in path sets bin count and *diffrep* enables the diff_representation head.
+timerewarder_parse_ckpt_hints: true
+# 0=auto T (vision-only->1, text->3); >0 forces T.
+timerewarder_t_override: 0
+bc_ratio: 0.0
+# Add the task success signal to the reward; set false to ablate it.
+suc_signal: true
+suc_signal_scale: 10            # success-step reward = suc_signal_scale * (max per-frame progress)
+suc_scale_calib_episodes: 100   # episodes over which suc_scale (the per-frame progress max) is calibrated
+
+# Automatic Discount Scheduling
+adaptive_discount: false
+ads:
+  _target_: 'modules.ads.AutomaticDiscountScheduling'
+  device: ${device}
+  horizon: ??? # to be specified later
+  alpha: 0.2 # hyperparameter for the mapping function
+  threshold: 0.9 # threshold for the progress recognizer
+  progress_start: 0.2
+  max_progress_delta: 5
+  ref_score_percentile: 50
+  agent_score_percentile: 90
+
+hydra:
+  run:
+    dir: ./exp_local/${now:%Y.%m.%d}/${now:%H%M%S}_${experiment}_${tag}
+  sweep:
+    dir: ./exp_local/${now:%Y.%m.%d}/${now:%H%M%S}
+    subdir: ${hydra.job.num}

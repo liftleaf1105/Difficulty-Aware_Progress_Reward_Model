@@ -1,0 +1,35 @@
+# MetaWorld TimeRewarder (discrete bins). Task paths set by train.sh.
+SAVE_FREQ: 100
+DATA:
+    ROOT: ''
+    TRAIN_FILE: ''
+    VAL_FILE: ''
+    NUM_FRAMES: 64
+    NUM_FRAMES_CLIP: 1
+    CLIP_FRAME_STEP: 2
+    USE_ORDER: True
+    NUM_CLIPS: 5
+    NUM_CLIPS_VAL: 5
+    WEIGHTED_SAMPLE: True
+    WEIGHTED_SAMPLE_DISTANCE_POWER: 1
+    PROGRESS_MAX_FRAMES: auto
+    LABEL_LIST: ''
+MODEL:
+    ARCH: ViT-B/16
+    MLP_DROPOUT: 0.
+    PRETRAINED: None
+    FREEZE_CLIP: False
+    FIX_TEXT: True
+    BIN_NUM: 20
+    USE_BIN: True
+    DIFF_REPRESENTATION: False
+    USE_TEXT: True
+    MIT_LAYERS: 1
+TRAIN:
+    EPOCHS: 100
+    WARMUP_EPOCHS: 5
+    BATCH_SIZE: 16
+    LR: 2e-5
+    OPT_LEVEL: 'O1'
+TEST:
+    BATCH_SIZE: 1

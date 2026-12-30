@@ -1,0 +1,2 @@
+num_train_frames_bc: 110000
+stddev_schedule_bc: 0.1

@@ -1,0 +1,33 @@
+# @package suite
+defaults:
+  - _self_
+  - metaworld_task@_global_: drawer_open
+
+suite: metaworld
+
+name: 'metaworld'
+
+# task settings
+frame_stack: 3
+action_repeat: 2
+discount: 0.9
+hidden_dim: 1024
+
+# train settings
+num_train_frames: 200000
+num_seed_frames: 200
+
+# eval
+eval_every_frames: 10000
+num_eval_episodes: 10
+
+# expert dataset for metaworld
+expert_dataset: ${hydra:runtime.cwd}/../metaworld_generate_expert/demos/${task_name}/expert_demos.pkl
+expert_dataset_bc: ${hydra:runtime.cwd}/../metaworld_generate_expert/demos/${task_name}/expert_demos.pkl
+
+task_make_fn:
+  _target_: suite.metaworld.make
+  name: ${task_name}
+  frame_stack: ${suite.frame_stack}
+  action_repeat: ${suite.action_repeat}
+  seed: ${seed}
